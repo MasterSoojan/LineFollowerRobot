@@ -1,6 +1,6 @@
 /**
  * WiFiOTA.h
- * Wireless Wi-Fi & ArduinoOTA manager with emergency motor brake.
+ * Wireless Wi-Fi & ArduinoOTA manager with emergency motor cutoff callback.
  */
 
 #pragma once
@@ -10,7 +10,9 @@
 
 class WiFiOTA {
 public:
-    static void init();
+    using EmergencyStopFn = void (*)();
+
+    static void init(EmergencyStopFn stopCallback = nullptr);
     static void handle();
     static bool isConnected();
     static bool isUpdating();
@@ -19,5 +21,6 @@ public:
 
 private:
     static bool _connected;
-    static bool _updating;
+    static volatile bool _updating;
+    static EmergencyStopFn _stopCallback;
 };

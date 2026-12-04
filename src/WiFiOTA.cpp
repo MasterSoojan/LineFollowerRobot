@@ -8,33 +8,38 @@
 #include <ArduinoOTA.h>
 
 bool WiFiOTA::_connected = false;
-bool WiFiOTA::_updating  = false;
+volatile bool WiFiOTA::_updating = false;
+WiFiOTA::EmergencyStopFn WiFiOTA::_stopCallback = nullptr;
 
 void WiFiOTA::emergencyBrake() {
-    pinMode(MotorPins::LEFT_AIN1, OUTPUT);
-    pinMode(MotorPins::LEFT_AIN2, OUTPUT);
-    pinMode(MotorPins::RIGHT_BIN1, OUTPUT);
-    pinMode(MotorPins::RIGHT_BIN2, OUTPUT);
-    pinMode(MotorPins::LEFT_PWM, OUTPUT);
-    pinMode(MotorPins::RIGHT_PWM, OUTPUT);
+    if (_stopCallback != nullptr) {
+        _stopCallback();
+    } else {
+        pinMode(MotorPins::LEFT_AIN1, OUTPUT);
+        pinMode(MotorPins::LEFT_AIN2, OUTPUT);
+        pinMode(MotorPins::RIGHT_BIN1, OUTPUT);
+        pinMode(MotorPins::RIGHT_BIN2, OUTPUT);
+        pinMode(MotorPins::LEFT_PWM, OUTPUT);
+        pinMode(MotorPins::RIGHT_PWM, OUTPUT);
 
-    // Active TB6612 short brake
-    digitalWrite(MotorPins::LEFT_AIN1, HIGH);
-    digitalWrite(MotorPins::LEFT_AIN2, HIGH);
-    digitalWrite(MotorPins::RIGHT_BIN1, HIGH);
-    digitalWrite(MotorPins::RIGHT_BIN2, HIGH);
-    analogWrite(MotorPins::LEFT_PWM, 0);
-    analogWrite(MotorPins::RIGHT_PWM, 0);
+        digitalWrite(MotorPins::LEFT_AIN1, HIGH);
+        digitalWrite(MotorPins::LEFT_AIN2, HIGH);
+        digitalWrite(MotorPins::RIGHT_BIN1, HIGH);
+        digitalWrite(MotorPins::RIGHT_BIN2, HIGH);
+        analogWrite(MotorPins::LEFT_PWM, 0);
+        analogWrite(MotorPins::RIGHT_PWM, 0);
+    }
 
     pinMode(IndicatorPins::STATUS_LED, OUTPUT);
     digitalWrite(IndicatorPins::STATUS_LED, HIGH);
 }
 
-void WiFiOTA::init() {
+void WiFiOTA::init(EmergencyStopFn stopCallback) {
+    _stopCallback = stopCallback;
     Serial.printf("\n[WiFi] Connecting to \"%s\"...\n", NetworkConfig::WIFI_SSID);
 
     WiFi.mode(WIFI_STA);
-    WiFi.setSleep(false);         // Disable radio modem-sleep for fast, low-latency OTA
+    WiFi.setSleep(false);
     WiFi.setAutoReconnect(true);
     WiFi.begin(NetworkConfig::WIFI_SSID, NetworkConfig::WIFI_PASSWORD);
 

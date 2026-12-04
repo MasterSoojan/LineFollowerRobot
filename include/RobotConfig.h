@@ -17,20 +17,24 @@ namespace NetworkConfig {
 }
 
 namespace MotorPins {
-    // Left Motor (TB6612FNG Channel A)
+    // Left Motor (TB6612FNG Channel A -> AO1/AO2)
     constexpr uint8_t LEFT_PWM  = 25;
     constexpr uint8_t LEFT_AIN1 = 26;
     constexpr uint8_t LEFT_AIN2 = 27;
 
-    // Right Motor (TB6612FNG Channel B)
+    // Right Motor (TB6612FNG Channel B -> BO1/BO2)
     constexpr uint8_t RIGHT_PWM  = 16;
     constexpr uint8_t RIGHT_BIN1 = 17;
     constexpr uint8_t RIGHT_BIN2 = 18;
 }
 
+namespace MotorConfig {
+    constexpr uint32_t PWM_FREQUENCY_HZ = 20000; // 20 kHz silent hardware MCPWM
+}
+
 namespace SensorConfig {
     constexpr uint8_t NUM_SENSORS = 8;
-    // D1 (Far Right: GPIO 36) -> D8 (Far Left: GPIO 23)
+    // Physical chassis orientation: D1 (Far Right: GPIO 36) -> D8 (Far Left: GPIO 23)
     constexpr uint8_t PINS[NUM_SENSORS] = {36, 39, 34, 35, 32, 33, 22, 23};
     constexpr uint8_t LINE_DETECTED = 1;
     constexpr int16_t WEIGHTS[NUM_SENSORS] = {-40, -30, -20, -10, 10, 20, 30, 40};
@@ -55,4 +59,11 @@ namespace DriveConfig {
 namespace PIDConfig {
     constexpr float DEFAULT_KP = 2.0f;
     constexpr float DEFAULT_KD = 14.0f;
+    constexpr int16_t MAX_CORRECTION = 255;
+}
+
+namespace ControlConfig {
+    constexpr uint32_t LOOP_PERIOD_MS       = 1;    // 1000 Hz deterministic Core 1 loop
+    constexpr uint32_t LINE_LOSS_TIMEOUT_MS = 1200; // Auto-brake if off-track / lifted
+    constexpr uint32_t TELEPLOT_INTERVAL_MS = 30;   // ~33 Hz Teleplot output on Core 0
 }
