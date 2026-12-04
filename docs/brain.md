@@ -19,17 +19,36 @@ The robot combines high-frequency **Proportional-Derivative (PD) closed-loop ste
 ### 2.1 Microcontroller: ESP32 DOIT DevKit V1
 * **Core Frequency:** 240 MHz dual-core Xtensa LX6
 * **Flash:** 4MB
-* **Logic Voltage:** 3.3V (IR array & TB6612 inputs accept 3.3V logic)
+* **Logic Voltage:** 3.3V (IR array & TB6612FNG inputs accept 3.3V logic)
 
-### 2.2 Pinout Table
+### 2.2 Power Distribution, Dual-Switch System & Wiring Hubs
+*(Verified against `../Line Follower Robot Excel/Wirings.xlsx` — `TB6612FNG` & `Piece by Piece` sheets)*
+
+* **Dual-Switch Power Backbone:**
+  1. `Battery Pack (+)` $\rightarrow$ **Master Switch** (Pin 1 Input)
+  2. **Master Switch** (Pin 2 Output) splits to:
+     * `LM2596 Buck Converter (IN+)` $\rightarrow$ `OUT+` (tuned **5.02V–5.03V**) $\rightarrow$ `ESP32 VIN (5V)` *(Brain / Wi-Fi power)*
+     * **Motor Switch** (Pin 1 Input) $\rightarrow$ Pin 2 Output $\rightarrow$ `TB6612FNG VMOT` *(Isolated raw motor power — turning Motor Switch OFF lets you flash/test Wi-Fi safely without wheels spinning)*
+* **3.3V Logic Power Hub ("4-Way Joint"):**
+  * `ESP32 3V3` $\rightarrow$ soldered hub feeding:
+    1. `TB6612FNG VCC` (internal logic supply)
+    2. `TB6612FNG STBY` (pulled `HIGH` to keep driver active)
+    3. `RLS-08 VCC (+5V pin)` (powered at 3.3V so sensor outputs remain 3.3V-safe for ESP32 GPIOs)
+* **Common Ground Junction (6-Way Bundle):**
+  * Direct main ground tying together: `Battery Pack (-)` (bypasses switches), `LM2596 IN-` & `OUT-`, `ESP32 GND`, `TB6612FNG GND`, `RLS-08 GND`, Status LED resistor `(-)`, and Buzzer `(-)`.
+* **Motor Driver Outputs:**
+  * `TB6612FNG AO1 / AO2` $\rightarrow$ **Left DC Motor**
+  * `TB6612FNG BO1 / BO2` $\rightarrow$ **Right DC Motor**
+
+### 2.3 Pinout Table
 
 | Function | Pin Name | ESP32 GPIO | Direction | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | **Left Motor Speed** | `PWMA` | `GPIO 25` | Output (PWM) | Motor A PWM speed control (0–255) |
 | **Left Motor Dir 1** | `AIN1` | `GPIO 26` | Output (Digital) | Motor A Direction Bit 1 |
 | **Left Motor Dir 2** | `AIN2` | `GPIO 27` | Output (Digital) | Motor A Direction Bit 2 |
-| **Right Motor Speed** | `PWMB` | `GPIO 16` | Output (PWM) | Motor B PWM speed control (0–255) |
-| **Right Motor Dir 1** | `BIN1` | `GPIO 17` | Output (Digital) | Motor B Direction Bit 1 |
+| **Right Motor Speed** | `PWMB` | `GPIO 16` (RX2) | Output (PWM) | Motor B PWM speed control (0–255) |
+| **Right Motor Dir 1** | `BIN1` | `GPIO 17` (TX2) | Output (Digital) | Motor B Direction Bit 1 |
 | **Right Motor Dir 2** | `BIN2` | `GPIO 18` | Output (Digital) | Motor B Direction Bit 2 |
 | **IR Sensor 1 (Far Right)** | `D1` | `GPIO 36` (VP) | Input (Digital) | Outer Right Sensor (Index 0) |
 | **IR Sensor 2** | `D2` | `GPIO 39` (VN) | Input (Digital) | Mid-Right Sensor (Index 1) |
@@ -39,13 +58,12 @@ The robot combines high-frequency **Proportional-Derivative (PD) closed-loop ste
 | **IR Sensor 6** | `D6` | `GPIO 33` | Input (Digital) | Inner Left Sensor (Index 5) |
 | **IR Sensor 7** | `D7` | `GPIO 22` | Input (Digital) | Mid-Left Sensor (Index 6) |
 | **IR Sensor 8 (Far Left)** | `D8` | `GPIO 23` | Input (Digital) | Outer Left Sensor (Index 7) |
-| **Status LED** | `BONUS_LED` | `GPIO 4` | Output (Digital) | Visual state indicator |
+| **Status LED** | `BONUS_LED` | `GPIO 4` | Output (Digital) | Visual state indicator (with series resistor to Common Ground) |
 | **Acoustic Alert** | `BUZZER_PIN` | `GPIO 5` | Output (Digital) | Non-blocking checkpoint beeper |
 
 > [!IMPORTANT]
-> **Sensor Array Orientation:**  
-> `sensorPins[0]` = GPIO 36 is on the **FAR RIGHT** of the robot.  
-> `sensorPins[7]` = GPIO 23 is on the **FAR LEFT** of the robot.  
+> **Sensor Array Orientation (Chassis vs. Spreadsheet Note):**  
+> `Wirings.xlsx` labels `D1 (GPIO 36)` as "Far Left" and `D8 (GPIO 23)` as "Far Right" by module silkscreen/front-facing view. On the physically mounted robot (verified in V6.1 and Step 2 sensor testing), `sensorPins[0]` (`D1` / `GPIO 36`) is on the **robot's FAR RIGHT**, and `sensorPins[7]` (`D8` / `GPIO 23`) is on the **robot's FAR LEFT**.  
 > Digital Read value of `1` indicates line detected (black line on white floor).
 
 ---
