@@ -1,27 +1,10 @@
 /**
- * ESP32Wifi.h - WiFi & OTA (Over-The-Air) Update Module
- * 
- * Provides interface for WiFi connectivity and wireless firmware updates.
- * Prevents motor runaway during updates with automatic emergency brake.
+ * ESP32Wifi.h - Legacy wrapper forwarding to WiFiOTA for tools compatibility.
  */
 
-#ifndef ESP32WIFI_H
-#define ESP32WIFI_H
+#pragma once
 
-/**
- * setupOTA()
- * Initialize WiFi connection and OTA update listener.
- * Call once in setup() if WiFi is enabled.
- * Automatically brakes motors when update starts (safety feature).
- */
-void setupOTA();
+#include "WiFiOTA.h"
 
-/**
- * handleOTA()
- * Non-blocking handler for OTA updates.
- * Call frequently in loop() to maintain WiFi connection.
- * Keeps connection alive and checks for incoming firmware updates.
- */
-void handleOTA();
-
-#endif
+inline void setupOTA()  { WiFiOTA::init(); }
+inline void handleOTA() { WiFiOTA::handle(); }
