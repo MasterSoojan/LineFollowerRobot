@@ -34,6 +34,8 @@ void WiFiOTA::init() {
     Serial.printf("\n[WiFi] Connecting to \"%s\"...\n", NetworkConfig::WIFI_SSID);
 
     WiFi.mode(WIFI_STA);
+    WiFi.setSleep(false);         // Disable radio modem-sleep for fast, low-latency OTA
+    WiFi.setAutoReconnect(true);
     WiFi.begin(NetworkConfig::WIFI_SSID, NetworkConfig::WIFI_PASSWORD);
 
     uint32_t startAttemptTime = millis();
