@@ -48,7 +48,7 @@ namespace IndicatorPins {
 
 namespace DriveConfig {
     constexpr int16_t BASE_SPEED = 130;
-    constexpr int16_t SPIN_SPEED = 145; // Crisp reverse-wheel tank spin speed
+    constexpr int16_t SPIN_SPEED = 130; // Crisp reverse-wheel tank spin speed
     constexpr int16_t MAX_SPEED  = 255;
     constexpr int16_t MIN_SPEED  = -255;
 
@@ -85,5 +85,5 @@ namespace NavConfig {
     constexpr bool     TANK_SPIN_ON_LINE_LOSS = false; // Disable blind tank spins off-curve
 
     // Debug pause: stop this many ms after a 90-degree turn (0 = run continuously)
-    constexpr uint32_t STOP_AFTER_90_TURN_MS  = 1000;
+    constexpr uint32_t STOP_AFTER_90_TURN_MS  = 0;
 }
