@@ -18,6 +18,7 @@
 #include "PIDController.h"
 #include "WiFiOTA.h"
 #include "TeleplotDash.h"
+#include "WebTelemetry.h"
 
 namespace {
     SensorArray     sensors;
@@ -144,6 +145,8 @@ void commsTask(void* /*pvParameters*/) {
         if (!WiFiOTA::isUpdating()) {
             uint32_t now = millis();
             TelemetrySnapshot snap = TeleplotDash::readSnapshot();
+
+            WebTelemetry::handle(snap);
 
             if (now - lastTeleplotMs >= ControlConfig::TELEPLOT_INTERVAL_MS) {
                 lastTeleplotMs = now;
