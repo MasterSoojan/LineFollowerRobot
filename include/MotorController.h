@@ -6,7 +6,6 @@
 #pragma once
 
 #include <Arduino.h>
-#include <driver/mcpwm.h>
 
 class MotorController {
 public:
@@ -27,18 +26,6 @@ public:
     static bool isEmergencyStopped();
 
 private:
-    struct ChannelConfig {
-        mcpwm_timer_t timer;
-        uint8_t in1Pin;
-        uint8_t in2Pin;
-        float calibration;
-    };
-
-    static void driveChannel(const ChannelConfig& ch, int16_t speed);
-    static void brakeChannel(const ChannelConfig& ch);
-
-    static const ChannelConfig LEFT_CH;
-    static const ChannelConfig RIGHT_CH;
     static volatile bool _emergencyStopped;
 
     int16_t _lastLeft  = 0;

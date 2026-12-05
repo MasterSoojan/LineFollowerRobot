@@ -5,20 +5,64 @@
 
 #include "MotorController.h"
 #include "RobotConfig.h"
+#include <driver/mcpwm.h>
 
-const MotorController::ChannelConfig MotorController::LEFT_CH = {
+namespace {
+
+struct ChannelConfig {
+    mcpwm_timer_t timer;
+    uint8_t in1Pin;
+    uint8_t in2Pin;
+    float calibration;
+};
+
+const ChannelConfig LEFT_CH = {
     MCPWM_TIMER_0,
     MotorPins::LEFT_AIN1,
     MotorPins::LEFT_AIN2,
     DriveConfig::LEFT_CALIBRATION
 };
 
-const MotorController::ChannelConfig MotorController::RIGHT_CH = {
+const ChannelConfig RIGHT_CH = {
     MCPWM_TIMER_1,
     MotorPins::RIGHT_BIN1,
     MotorPins::RIGHT_BIN2,
     DriveConfig::RIGHT_CALIBRATION
 };
+
+void brakeChannel(const ChannelConfig& ch) {
+    digitalWrite(ch.in1Pin, HIGH);
+    digitalWrite(ch.in2Pin, HIGH);
+    mcpwm_set_duty(MCPWM_UNIT_0, ch.timer, MCPWM_GEN_A, 0.0f);
+    mcpwm_set_duty_type(MCPWM_UNIT_0, ch.timer, MCPWM_GEN_A, MCPWM_DUTY_MODE_0);
+}
+
+void driveChannel(const ChannelConfig& ch, int16_t speed) {
+    if (speed == 0) {
+        brakeChannel(ch);
+        return;
+    }
+
+    int16_t scaled = static_cast<int16_t>(speed * ch.calibration);
+    if (scaled > 0) {
+        digitalWrite(ch.in1Pin, LOW);
+        digitalWrite(ch.in2Pin, HIGH);
+    } else if (scaled < 0) {
+        digitalWrite(ch.in1Pin, HIGH);
+        digitalWrite(ch.in2Pin, LOW);
+        scaled = -scaled;
+    } else {
+        brakeChannel(ch);
+        return;
+    }
+
+    int16_t clamped = constrain(scaled, 0, DriveConfig::MAX_SPEED);
+    float dutyPercent = (static_cast<float>(clamped) * 100.0f) / static_cast<float>(DriveConfig::MAX_SPEED);
+    mcpwm_set_duty(MCPWM_UNIT_0, ch.timer, MCPWM_GEN_A, dutyPercent);
+    mcpwm_set_duty_type(MCPWM_UNIT_0, ch.timer, MCPWM_GEN_A, MCPWM_DUTY_MODE_0);
+}
+
+} // namespace
 
 volatile bool MotorController::_emergencyStopped = false;
 
@@ -44,38 +88,6 @@ void MotorController::init() {
     mcpwm_init(MCPWM_UNIT_0, RIGHT_CH.timer, &pwmConfig);
 
     brake();
-}
-
-void MotorController::brakeChannel(const ChannelConfig& ch) {
-    digitalWrite(ch.in1Pin, HIGH);
-    digitalWrite(ch.in2Pin, HIGH);
-    mcpwm_set_duty(MCPWM_UNIT_0, ch.timer, MCPWM_GEN_A, 0.0f);
-    mcpwm_set_duty_type(MCPWM_UNIT_0, ch.timer, MCPWM_GEN_A, MCPWM_DUTY_MODE_0);
-}
-
-void MotorController::driveChannel(const ChannelConfig& ch, int16_t speed) {
-    if (speed == 0) {
-        brakeChannel(ch);
-        return;
-    }
-
-    int16_t scaled = static_cast<int16_t>(speed * ch.calibration);
-    if (scaled > 0) {
-        digitalWrite(ch.in1Pin, LOW);
-        digitalWrite(ch.in2Pin, HIGH);
-    } else if (scaled < 0) {
-        digitalWrite(ch.in1Pin, HIGH);
-        digitalWrite(ch.in2Pin, LOW);
-        scaled = -scaled;
-    } else {
-        brakeChannel(ch);
-        return;
-    }
-
-    int16_t clamped = constrain(scaled, 0, DriveConfig::MAX_SPEED);
-    float dutyPercent = (static_cast<float>(clamped) * 100.0f) / static_cast<float>(DriveConfig::MAX_SPEED);
-    mcpwm_set_duty(MCPWM_UNIT_0, ch.timer, MCPWM_GEN_A, dutyPercent);
-    mcpwm_set_duty_type(MCPWM_UNIT_0, ch.timer, MCPWM_GEN_A, MCPWM_DUTY_MODE_0);
 }
 
 void MotorController::setSpeeds(int16_t left, int16_t right) {
