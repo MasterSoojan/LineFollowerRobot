@@ -18,6 +18,9 @@ struct SensorReading {
 
 class SensorArray {
 public:
+    /** Configure all 8 RLS-08 GPIO pins as digital inputs. */
     void init();
+
+    /** Sample D1..D8 (right-to-left) and compute active counts and weighted line error. */
     SensorReading read() const;
 };

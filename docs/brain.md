@@ -151,32 +151,33 @@ When uploading firmware wirelessly over WiFi via ArduinoOTA:
 | **V5** | Added buzzer pin (GPIO 5) & checkpoint detector | Buzzer chirped intermittently; right-turn bias caused maze loops. |
 | **V6** | Gauntlet Solver (Straight bulldozer push, in-air safety, color invert) | **Failed experiment:** Excessive `delay()` calls caused jerky movement and line loss. |
 | **V7 LFR** | Barebones Left-First Rule experiment | **Bugged:** Sensor pin index was accidentally inverted (`i == 0 \|\| i == 1` marked as left). Stripped OTA. |
-| **V6.1** | **The Golden Restoration** | Combined V4 smooth physics + non-blocking buzzer + Left-First bias. Cleanest and fastest version. |
+| **V6.1** | **The Golden Restoration** | Combined V4 smooth physics + non-blocking buzzer + Left-First bias. Cleanest and fastest legacy version. |
 | **V6.2** | Instant Whip experiment | Attempted tank-turn `while()` loops with inverted weights; unverified and omitted checkpoints. |
+| **V1.0** | **OOP Dual-Core Prototype V1** | Clean OOP rewrite on Core 1 (1 kHz) + Core 0 (OTA/WebTelemetry), 20 kHz MCPWM, RLS-08 powered at 5V (`D7/D8` on `21/19`), edge-assist reverse (`-180/+220`), and `StateNavigator` 90° Vault. Passed Oval and 5–6 turn L/R corners on Track 2. |
 
 ---
 
-## 6. Architecture Blueprint for Ground-Up Rewrite
+## 6. Implemented OOP Architecture (Prototype V1)
 
-When rebuilding from scratch (clean OOP architecture), implement the following component separation:
-
-```
-src/
-├── main.cpp                 # Loop orchestration & state machine runner
-├── config/
-│   └── RobotConfig.h        # Pinouts, speed limits, PID constants, WiFi credentials
-├── drivers/
-│   ├── MotorController.h/cpp# TB6612FNG driver (PWM, braking, calibration scaling)
-│   └── SensorArray.h/cpp    # RLS-08 8-channel reader, binary masking, raw/weighted error
-├── control/
-│   ├── PIDController.h/cpp  # Standard PID with anti-windup and derivative filtering
-│   └── Navigator.h/cpp      # State machine (FOLLOWING, INTERSECTION, SPINNING, CHECKPOINT)
-└── network/
-    └── OTAHandler.h/cpp     # WiFi connection management & OTA emergency brake
+```text
+include/
+├── RobotConfig.h        # Central pinouts, speeds, PD constants, nav flags
+├── Secrets.h.example    # Template for git-ignored Secrets.h
+├── SensorArray.h        # RLS-08 8-channel reader, bitmask & weighted error
+├── MotorController.h    # TB6612FNG 20 kHz MCPWM driver + emergencyStop()
+├── PIDController.h      # Closed-loop PD steering controller
+├── StateNavigator.h     # State machine (IDLE, TRACKING, TURNING_90, RECOVERING, HOLD_STOP)
+├── WiFiOTA.h            # Lazy-bind Wi-Fi + ArduinoOTA w/ emergency brake hook
+├── TeleplotDash.h       # Core 1 -> Core 0 spinlock telemetry snapshot & Teleplot
+└── WebTelemetry.h       # Core 0 live HTTP dashboard (http://<ip>/)
+scripts/
+└── auto_upload.py       # 2s Wi-Fi OTA probe with automatic USB fallback
 ```
 
-### Key Improvements Planned for the Rewrite:
-1. **True OOP Abstraction:** Remove all global mutable variables into structured classes.
-2. **Configurable Drive Modes:** State machine pattern (`DriveMode::NORMAL_PID`, `DriveMode::INTERSECTION_ACQUIRE`, `DriveMode::EMERGENCY_STOP`).
-3. **Dynamic Calibration Mode:** Power-on routine where the robot pivots 360° to automatically calculate min/max analog thresholds for each IR sensor.
-4. **Telemetry/Serial Dash:** Output live error, loop frequency (Hz), and PID contributions over serial/Bluetooth for tuning on the fly.
+### V1 Prototype Field Notes & V2 Roadmap:
+1. **Hardware Discoveries Locked In:**
+   * Powering SmartElex `RLS-08` at `3.3V` caused LM324 comparator outputs to cap at `~1.95V` (below CPU-bank GPIO `V_IH`, leaving `D7/D8` stuck at `0`). Moving `RLS-08 +5V` to `LM2596 OUT+` (`~5.0V`) fixed all 8 channels cleanly.
+   * `D7/D8` moved to `GPIO 21` and `GPIO 19` due to `D22/D23` perfboard socket issues.
+2. **Uneven Track Surface Debounce (V2):** Brief dropouts (`activeCount == 0`) over curled/glossy paper ripples mid-straight currently trigger immediate `IDLE` brake; adding a `~60–100 ms` coast grace timer before braking will bridge surface ripples smoothly.
+3. **Turn Speed Balance (V2):** Re-verify straight-line `LEFT_CALIBRATION` vs `RIGHT_CALIBRATION` (`1.00 / 0.98`) on a flat floor, as right turns felt slightly faster than left turns on the oval.
+4. **Dynamic Calibration & Maze Memory (V2):** Optional power-on threshold routine and maze-path simplification.

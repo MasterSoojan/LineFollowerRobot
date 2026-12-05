@@ -74,6 +74,7 @@ DriveCommand StateNavigator::step(const SensorReading& reading, uint32_t nowMs) 
     // ------------------------------------------------------------------------
     if (_state == NavState::TURNING_90) {
         if (reading.centerActive) {
+            // Re-centered on the perpendicular leg: hand steering back to PD tracking
             _lockedTurn = TurnDir::NONE;
             _pid.reset();
             _state = NavState::TRACKING;
@@ -83,6 +84,7 @@ DriveCommand StateNavigator::step(const SensorReading& reading, uint32_t nowMs) 
         } else if ((NavConfig::STOP_AFTER_90_TURN_MS > 0 &&
                     (nowMs - _turnStartedAtMs >= NavConfig::STOP_AFTER_90_TURN_MS)) ||
                    (nowMs - _turnStartedAtMs >= ControlConfig::LINE_LOSS_TIMEOUT_MS)) {
+            // Safety cutoff if the perpendicular line is missed past LINE_LOSS_TIMEOUT_MS
             _lockedTurn      = TurnDir::NONE;
             _holdOffLineAtMs = 0;
             _beepUntilMs     = nowMs + 100;

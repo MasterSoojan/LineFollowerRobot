@@ -10,12 +10,14 @@
 #include "PIDController.h"
 #include "TeleplotDash.h"
 
+/** High-level turn commitment latched before entering a 90-degree intersection. */
 enum class TurnDir : uint8_t {
     NONE  = 0,
     LEFT  = 1,
     RIGHT = 2
 };
 
+/** Single-tick motor, telemetry, and buzzer output produced by StateNavigator::step(). */
 struct DriveCommand {
     int16_t  leftSpeed;
     int16_t  rightSpeed;
@@ -30,7 +32,10 @@ class StateNavigator {
 public:
     explicit StateNavigator(PIDController& pid);
 
+    /** Advance navigation state machine by one 1 kHz control tick. */
     DriveCommand step(const SensorReading& reading, uint32_t nowMs);
+
+    /** Return to IDLE and clear any latched turn lock or post-turn timers. */
     void reset();
 
 private:
