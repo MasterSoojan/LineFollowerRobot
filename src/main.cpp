@@ -165,9 +165,11 @@ void commsTask(void* /*pvParameters*/) {
                     digitalWrite(IndicatorPins::STATUS_LED, LOW);
                 }
             }
+            vTaskDelay(pdMS_TO_TICKS(5));
+        } else {
+            // Yield minimally during active OTA transfers so ArduinoOTA runs at full speed
+            vTaskDelay(pdMS_TO_TICKS(1));
         }
-
-        vTaskDelay(pdMS_TO_TICKS(5));
     }
 }
 
