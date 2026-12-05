@@ -34,8 +34,9 @@ namespace MotorConfig {
 
 namespace SensorConfig {
     constexpr uint8_t NUM_SENSORS = 8;
-    // Physical chassis orientation: D1 (Far Right: GPIO 36) -> D8 (Far Left: GPIO 23)
-    constexpr uint8_t PINS[NUM_SENSORS] = {36, 39, 34, 35, 32, 33, 22, 23};
+    // Physical chassis orientation: D1 (Far Right: GPIO 36) -> D8 (Far Left: GPIO 19)
+    // D7/D8 moved to GPIO 21/19
+    constexpr uint8_t PINS[NUM_SENSORS] = {36, 39, 34, 35, 32, 33, 21, 19};
     constexpr uint8_t LINE_DETECTED = 1;
     constexpr int16_t WEIGHTS[NUM_SENSORS] = {-40, -30, -20, -10, 10, 20, 30, 40};
 }

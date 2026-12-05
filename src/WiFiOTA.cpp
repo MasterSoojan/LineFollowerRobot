@@ -1,13 +1,13 @@
 /**
  * WiFiOTA.cpp
- * Wi-Fi & ArduinoOTA service with emergency short-brake cutoff during updates.
+ * Wi-Fi & ArduinoOTA service with emergency short-brake cutoff and lazy OTA bind.
  */
 
 #include "WiFiOTA.h"
 #include "RobotConfig.h"
 #include <ArduinoOTA.h>
 
-bool WiFiOTA::_connected = false;
+bool WiFiOTA::_otaStarted = false;
 volatile bool WiFiOTA::_updating = false;
 WiFiOTA::EmergencyStopFn WiFiOTA::_stopCallback = nullptr;
 
@@ -34,6 +34,43 @@ void WiFiOTA::emergencyBrake() {
     digitalWrite(IndicatorPins::STATUS_LED, HIGH);
 }
 
+void WiFiOTA::startOTAIfReady() {
+    if (_otaStarted || WiFi.status() != WL_CONNECTED) {
+        return;
+    }
+
+    ArduinoOTA.onStart([]() {
+        _updating = true;
+        emergencyBrake();
+        Serial.println("\n[OTA] Update started — emergency brake engaged.");
+    });
+
+    ArduinoOTA.onEnd([]() {
+        _updating = false;
+        Serial.println("\n[OTA] Update complete. Rebooting...");
+    });
+
+    ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
+        if (total > 0) {
+            Serial.printf("[OTA] Progress: %u%%\r", (progress * 100U) / total);
+        }
+    });
+
+    ArduinoOTA.onError([](ota_error_t error) {
+        _updating = false;
+        Serial.printf("\n[OTA] Error [%u]\n", error);
+    });
+
+    ArduinoOTA.setHostname(NetworkConfig::OTA_HOSTNAME);
+    ArduinoOTA.setPassword(NetworkConfig::OTA_PASSWORD);
+    ArduinoOTA.begin();
+    _otaStarted = true;
+
+    Serial.printf("[+] Wi-Fi Connected | IP: %s | Hostname: %s.local\n",
+                  WiFi.localIP().toString().c_str(),
+                  NetworkConfig::OTA_HOSTNAME);
+}
+
 void WiFiOTA::init(EmergencyStopFn stopCallback) {
     _stopCallback = stopCallback;
     Serial.printf("\n[WiFi] Connecting to \"%s\"...\n", NetworkConfig::WIFI_SSID);
@@ -52,51 +89,21 @@ void WiFiOTA::init(EmergencyStopFn stopCallback) {
     Serial.println();
 
     if (WiFi.status() == WL_CONNECTED) {
-        _connected = true;
-
-        ArduinoOTA.onStart([]() {
-            _updating = true;
-            emergencyBrake();
-            Serial.println("\n[OTA] Update started — emergency brake engaged.");
-        });
-
-        ArduinoOTA.onEnd([]() {
-            _updating = false;
-            Serial.println("\n[OTA] Update complete. Rebooting...");
-        });
-
-        ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
-            if (total > 0) {
-                Serial.printf("[OTA] Progress: %u%%\r", (progress * 100U) / total);
-            }
-        });
-
-        ArduinoOTA.onError([](ota_error_t error) {
-            _updating = false;
-            Serial.printf("\n[OTA] Error [%u]\n", error);
-        });
-
-        ArduinoOTA.setHostname(NetworkConfig::OTA_HOSTNAME);
-        ArduinoOTA.setPassword(NetworkConfig::OTA_PASSWORD);
-        ArduinoOTA.begin();
-
-        Serial.printf("[+] Wi-Fi Connected | IP: %s | Hostname: %s.local\n",
-                      WiFi.localIP().toString().c_str(),
-                      NetworkConfig::OTA_HOSTNAME);
+        startOTAIfReady();
     } else {
-        _connected = false;
-        Serial.println("[-] Wi-Fi timed out — running in offline mode.");
+        Serial.println("[-] Wi-Fi initial wait timed out — will auto-bind OTA when connected.");
     }
 }
 
 void WiFiOTA::handle() {
-    if (isConnected()) {
+    if (WiFi.status() == WL_CONNECTED) {
+        startOTAIfReady();
         ArduinoOTA.handle();
     }
 }
 
 bool WiFiOTA::isConnected() {
-    return _connected && (WiFi.status() == WL_CONNECTED);
+    return WiFi.status() == WL_CONNECTED;
 }
 
 bool WiFiOTA::isUpdating() {

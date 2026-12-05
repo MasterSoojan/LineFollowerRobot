@@ -20,7 +20,8 @@ public:
     static void emergencyBrake();
 
 private:
-    static bool _connected;
+    static void startOTAIfReady();
+    static bool _otaStarted;
     static volatile bool _updating;
     static EmergencyStopFn _stopCallback;
 };

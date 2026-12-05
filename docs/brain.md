@@ -27,13 +27,12 @@ The robot combines high-frequency **Proportional-Derivative (PD) closed-loop ste
 * **Dual-Switch Power Backbone:**
   1. `Battery Pack (+)` $\rightarrow$ **Master Switch** (Pin 1 Input)
   2. **Master Switch** (Pin 2 Output) splits to:
-     * `LM2596 Buck Converter (IN+)` $\rightarrow$ `OUT+` (tuned **5.02V–5.03V**) $\rightarrow$ `ESP32 VIN (5V)` *(Brain / Wi-Fi power)*
+     * `LM2596 Buck Converter (IN+)` $\rightarrow$ `OUT+` (tuned **5.02V–5.03V**) $\rightarrow$ `ESP32 VIN (5V)` **and** `RLS-08 VCC (+5V pin)` *(powers the LM324 comparators cleanly so outputs reach ~3.3V–3.5V instead of ~1.95V on 3.3V supply)*
      * **Motor Switch** (Pin 1 Input) $\rightarrow$ Pin 2 Output $\rightarrow$ `TB6612FNG VMOT` *(Isolated raw motor power — turning Motor Switch OFF lets you flash/test Wi-Fi safely without wheels spinning)*
-* **3.3V Logic Power Hub ("4-Way Joint"):**
-  * `ESP32 3V3` $\rightarrow$ soldered hub feeding:
+* **3.3V Logic Power Hub:**
+  * `ESP32 3V3` feeds:
     1. `TB6612FNG VCC` (internal logic supply)
     2. `TB6612FNG STBY` (pulled `HIGH` to keep driver active)
-    3. `RLS-08 VCC (+5V pin)` (powered at 3.3V so sensor outputs remain 3.3V-safe for ESP32 GPIOs)
 * **Common Ground Junction (6-Way Bundle):**
   * Direct main ground tying together: `Battery Pack (-)` (bypasses switches), `LM2596 IN-` & `OUT-`, `ESP32 GND`, `TB6612FNG GND`, `RLS-08 GND`, Status LED resistor `(-)`, and Buzzer `(-)`.
 * **Motor Driver Outputs:**
@@ -56,14 +55,14 @@ The robot combines high-frequency **Proportional-Derivative (PD) closed-loop ste
 | **IR Sensor 4 (Center Right)** | `D4` | `GPIO 35` | Input (Digital) | Center-Right Guidance Sensor (Index 3) |
 | **IR Sensor 5 (Center Left)** | `D5` | `GPIO 32` | Input (Digital) | Center-Left Guidance Sensor (Index 4) |
 | **IR Sensor 6** | `D6` | `GPIO 33` | Input (Digital) | Inner Left Sensor (Index 5) |
-| **IR Sensor 7** | `D7` | `GPIO 22` | Input (Digital) | Mid-Left Sensor (Index 6) |
-| **IR Sensor 8 (Far Left)** | `D8` | `GPIO 23` | Input (Digital) | Outer Left Sensor (Index 7) |
+| **IR Sensor 7** | `D7` | `GPIO 21` | Input (Digital) | Mid-Left Sensor (Index 6; moved from 22) |
+| **IR Sensor 8 (Far Left)** | `D8` | `GPIO 19` | Input (Digital) | Outer Left Sensor (Index 7; moved from 23) |
 | **Status LED** | `BONUS_LED` | `GPIO 4` | Output (Digital) | Visual state indicator (with series resistor to Common Ground) |
 | **Acoustic Alert** | `BUZZER_PIN` | `GPIO 5` | Output (Digital) | Non-blocking checkpoint beeper |
 
 > [!IMPORTANT]
 > **Sensor Array Orientation (Chassis vs. Spreadsheet Note):**  
-> `Wirings.xlsx` labels `D1 (GPIO 36)` as "Far Left" and `D8 (GPIO 23)` as "Far Right" by module silkscreen/front-facing view. On the physically mounted robot (verified in V6.1 and Step 2 sensor testing), `sensorPins[0]` (`D1` / `GPIO 36`) is on the **robot's FAR RIGHT**, and `sensorPins[7]` (`D8` / `GPIO 23`) is on the **robot's FAR LEFT**.  
+> `Wirings.xlsx` labels `D1 (GPIO 36)` as "Far Left" and `D8 (GPIO 23)` as "Far Right" by module silkscreen/front-facing view. On the physically mounted robot (verified in V6.1 and Step 2/4 testing), `sensorPins[0]` (`D1` / `GPIO 36`) is on the **robot's FAR RIGHT**, and `sensorPins[7]` (`D8` / `GPIO 19`) is on the **robot's FAR LEFT**.  
 > Digital Read value of `1` indicates line detected (black line on white floor).
 
 ---
