@@ -68,3 +68,17 @@ namespace ControlConfig {
     constexpr uint32_t LINE_LOSS_TIMEOUT_MS = 1200; // Auto-brake if off-track / lifted
     constexpr uint32_t TELEPLOT_INTERVAL_MS = 30;   // ~33 Hz Teleplot output on Core 0
 }
+
+namespace NavConfig {
+    constexpr uint8_t  TURN_SENSOR_THRESHOLD  = 3;    // >= 3 side sensors = 90-degree junction
+    constexpr uint8_t  CHECKPOINT_SENSORS     = 6;    // >= 6 active sensors = checkpoint strip
+    constexpr uint32_t CHECKPOINT_BEEP_MS     = 150;
+
+    // 90-degree turn behavior flags
+    constexpr bool     USE_TANK_SPIN_FOR_90   = false; // false = smooth pivot (outer fwd, inner 0)
+    constexpr int16_t  PIVOT_OUTER_SPEED      = 140;
+    constexpr bool     TANK_SPIN_ON_LINE_LOSS = false; // Disable blind tank spins off-curve
+
+    // Debug pause: stop this many ms after a 90-degree turn (0 = run continuously)
+    constexpr uint32_t STOP_AFTER_90_TURN_MS  = 1000;
+}

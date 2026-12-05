@@ -10,7 +10,9 @@
 enum class NavState : uint8_t {
     IDLE       = 0,
     TRACKING   = 1,
-    RECOVERING = 2
+    TURNING_90 = 2,
+    RECOVERING = 3,
+    HOLD_STOP  = 4
 };
 
 struct TelemetrySnapshot {
@@ -22,6 +24,7 @@ struct TelemetrySnapshot {
     uint8_t  sensorMask;
     uint16_t loopHz;
     NavState state;
+    bool     buzzerActive;
 };
 
 class TeleplotDash {

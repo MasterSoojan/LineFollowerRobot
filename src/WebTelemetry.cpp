@@ -39,7 +39,7 @@ namespace {
   <div class="cards" id="cards"></div>
   <script>
     const names=['D1(R)','D2','D3','D4','D5','D6','D7','D8(L)'];
-    const states=['IDLE','TRACKING','RECOVERING'];
+    const states=['IDLE','TRACKING','TURNING_90','RECOVERING','HOLD_STOP'];
     async function poll(){
       try{
         const r=await fetch('/data'); const d=await r.json();
