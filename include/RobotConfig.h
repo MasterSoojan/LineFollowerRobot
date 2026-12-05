@@ -48,9 +48,14 @@ namespace IndicatorPins {
 
 namespace DriveConfig {
     constexpr int16_t BASE_SPEED = 130;
-    constexpr int16_t SPIN_SPEED = 110;
+    constexpr int16_t SPIN_SPEED = 145; // Crisp reverse-wheel tank spin speed
     constexpr int16_t MAX_SPEED  = 255;
     constexpr int16_t MIN_SPEED  = -255;
+
+    // Aggressive edge-assist when center sensors lose line & outer sensors (D1/D2 or D7/D8) catch it
+    constexpr int16_t EDGE_ASSIST_ERROR_MIN = 40;
+    constexpr int16_t EDGE_OUTER_FWD_SPEED  = 220;
+    constexpr int16_t EDGE_INNER_REV_SPEED  = -180;
 
     // Drift balancing multipliers (from floor calibration)
     constexpr float LEFT_CALIBRATION  = 1.00f;

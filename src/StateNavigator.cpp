@@ -158,11 +158,24 @@ DriveCommand StateNavigator::step(const SensorReading& reading, uint32_t nowMs) 
         int16_t pdError = (_lockedTurn != TurnDir::NONE) ? 0 : reading.error;
         int16_t corr    = _pid.compute(pdError);
 
-        cmd.pdError    = pdError;
-        cmd.correction = corr;
-        cmd.leftSpeed  = DriveConfig::BASE_SPEED - corr;
-        cmd.rightSpeed = DriveConfig::BASE_SPEED + corr;
-        cmd.brake      = false;
+        // Edge Assist: when center loses the line and outer sensors (D7/D8 or D1/D2) trigger,
+        // reverse the inner wheel strongly instead of letting steady-state P stall near 0 PWM
+        if (_lockedTurn == TurnDir::NONE &&
+            !reading.centerActive &&
+            abs(reading.error) >= DriveConfig::EDGE_ASSIST_ERROR_MIN) {
+            bool turnLeft = (reading.error > 0);
+            cmd.pdError    = pdError;
+            cmd.correction = corr;
+            cmd.leftSpeed  = turnLeft ? DriveConfig::EDGE_INNER_REV_SPEED : DriveConfig::EDGE_OUTER_FWD_SPEED;
+            cmd.rightSpeed = turnLeft ? DriveConfig::EDGE_OUTER_FWD_SPEED : DriveConfig::EDGE_INNER_REV_SPEED;
+            cmd.brake      = false;
+        } else {
+            cmd.pdError    = pdError;
+            cmd.correction = corr;
+            cmd.leftSpeed  = DriveConfig::BASE_SPEED - corr;
+            cmd.rightSpeed = DriveConfig::BASE_SPEED + corr;
+            cmd.brake      = false;
+        }
     } else {
         // Active sensors dropped to 0 ("Wait for White")
         if (_lockedTurn != TurnDir::NONE) {

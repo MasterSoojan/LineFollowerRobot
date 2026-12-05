@@ -165,7 +165,7 @@ void setup() {
 
     WiFiOTA::init(MotorController::emergencyStop);
 
-    countdownBeep(3);
+    countdownBeep(1);
     navigator.reset();
     systemArmed = true;
     Serial.println("[System] Armed! Place robot on the track.");
