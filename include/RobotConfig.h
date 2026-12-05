@@ -60,7 +60,7 @@ namespace DriveConfig {
 namespace PIDConfig {
     constexpr float DEFAULT_KP = 2.0f;
     constexpr float DEFAULT_KD = 14.0f;
-    constexpr int16_t MAX_CORRECTION = 255;
+    constexpr int16_t MAX_CORRECTION = 385; // Allows full -255 reverse on sharp curves (130 - 385)
 }
 
 namespace ControlConfig {
@@ -75,7 +75,7 @@ namespace NavConfig {
     constexpr uint32_t CHECKPOINT_BEEP_MS     = 150;
 
     // 90-degree turn behavior flags
-    constexpr bool     USE_TANK_SPIN_FOR_90   = false; // false = smooth pivot (outer fwd, inner 0)
+    constexpr bool     USE_TANK_SPIN_FOR_90   = true;  // true = opposite wheel reverses (-SPIN_SPEED / +SPIN_SPEED)
     constexpr int16_t  PIVOT_OUTER_SPEED      = 140;
     constexpr bool     TANK_SPIN_ON_LINE_LOSS = false; // Disable blind tank spins off-curve
 
